@@ -124,7 +124,7 @@ class _GaleriScreenState extends State<GaleriScreen> {
         ],
       ),
     );
-    if (yakin != true || !mounted) return;
+    if (yakin != true || !context.mounted) return;
     provider.hapusBanyak(Set<String>.from(_terpilih));
     _keluarSeleksi();
     ScaffoldMessenger.of(context).showSnackBar(
