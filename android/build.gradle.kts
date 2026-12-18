@@ -18,6 +18,18 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+subprojects {
+    // Workaround: javac camera_android_camerax tidak menemukan
+    // androidx.concurrent.futures.CallbackToFutureAdapter pada Gradle 9.x.
+    if (name == "camera_android_camerax") {
+        plugins.withId("com.android.library") {
+            dependencies {
+                add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
+                add("implementation", "org.jspecify:jspecify:1.0.0")
+            }
+        }
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
