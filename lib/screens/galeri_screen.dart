@@ -9,18 +9,37 @@ import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
 
 /// Layar utama: galeri foto dokumentasi lapangan.
-class GaleriScreen extends StatelessWidget {
+class GaleriScreen extends StatefulWidget {
   const GaleriScreen({super.key});
 
   @override
+  State<GaleriScreen> createState() => _GaleriScreenState();
+}
+
+class _GaleriScreenState extends State<GaleriScreen> {
+  /// Id foto yang sedang ditandai pada mode seleksi banyak foto.
+  final Set<String> _terpilih = <String>{};
+
+  bool get _modeSeleksi => _terpilih.isNotEmpty;
+
+  void _keluarSeleksi() {
+    setState(() => _terpilih.clear());
+  }
+
+  void _alihSeleksi(FotoDokumentasi foto) {
+    setState(() {
+      if (!_terpilih.remove(foto.id)) {
+        _terpilih.add(foto.id);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final sedangMemuat = context.watch<DokumentasiProvider>().sedangMemuat;
+    final provider = context.watch<DokumentasiProvider>();
+    final sedangMemuat = provider.sedangMemuat;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dokumentasi Lapangan'),
-        backgroundColor: Colors.deepPurple,
-        foregroundColor: Colors.white,
-      ),
+      appBar: _modeSeleksi ? _appBarSeleksi(context, provider) : _appBarUtama(),
       body: Consumer<DokumentasiProvider>(
         builder: (context, provider, child) {
           if (provider.kosong) return const EmptyState();
@@ -52,6 +71,67 @@ class GaleriScreen extends StatelessWidget {
     );
   }
 
+  AppBar _appBarUtama() {
+    return AppBar(
+      title: const Text('Dokumentasi Lapangan'),
+      backgroundColor: Colors.deepPurple,
+      foregroundColor: Colors.white,
+    );
+  }
+
+  AppBar _appBarSeleksi(
+    BuildContext context,
+    DokumentasiProvider provider,
+  ) {
+    return AppBar(
+      backgroundColor: Colors.deepPurple,
+      foregroundColor: Colors.white,
+      leading: IconButton(
+        icon: const Icon(Icons.close),
+        tooltip: 'Batalkan seleksi',
+        onPressed: _keluarSeleksi,
+      ),
+      title: Text('${_terpilih.length} foto dipilih'),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.delete),
+          tooltip: 'Hapus foto terpilih',
+          onPressed: () => _hapusTerpilih(context, provider),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _hapusTerpilih(
+    BuildContext context,
+    DokumentasiProvider provider,
+  ) async {
+    final jumlah = _terpilih.length;
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Foto Terpilih'),
+        content: Text('Hapus $jumlah foto terpilih dari galeri?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (yakin != true || !mounted) return;
+    provider.hapusBanyak(Set<String>.from(_terpilih));
+    _keluarSeleksi();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$jumlah foto dihapus')),
+    );
+  }
+
   Widget _itemGaleri(
     BuildContext context,
     DokumentasiProvider provider,
@@ -59,7 +139,8 @@ class GaleriScreen extends StatelessWidget {
   ) {
     return Dismissible(
       key: ValueKey(foto.id),
-      direction: DismissDirection.endToStart,
+      direction:
+          _modeSeleksi ? DismissDirection.none : DismissDirection.endToStart,
       background: Container(
         color: Colors.red,
         alignment: Alignment.centerRight,
@@ -75,8 +156,10 @@ class GaleriScreen extends StatelessWidget {
       },
       child: FotoCard(
         foto: foto,
-        onTap: () => _bukaDetail(context, foto),
-        onLongPress: () => _tampilkanOpsi(context, provider, foto),
+        terpilih: _terpilih.contains(foto.id),
+        onTap: () => _modeSeleksi ? _alihSeleksi(foto) : _bukaDetail(context, foto),
+        onLongPress: () =>
+            _modeSeleksi ? _alihSeleksi(foto) : _tampilkanOpsi(context, provider, foto),
       ),
     );
   }
@@ -138,6 +221,14 @@ class GaleriScreen extends StatelessWidget {
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _tampilkanDialogUbahJudul(context, provider, foto);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.checklist),
+              title: const Text('Pilih Banyak'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _alihSeleksi(foto);
               },
             ),
             ListTile(
