@@ -29,7 +29,7 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
     setState(() {
       _sudahDiperbesar = !_sudahDiperbesar;
       _controller.value = _sudahDiperbesar
-          ? Matrix4.identity().scaled(2.5)
+          ? Matrix4.diagonal3Values(2.5, 2.5, 1)
           : Matrix4.identity();
     });
   }
