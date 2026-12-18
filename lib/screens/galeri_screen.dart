@@ -133,6 +133,14 @@ class GaleriScreen extends StatelessWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Ubah Judul'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _tampilkanDialogUbahJudul(context, provider, foto);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.delete),
               title: const Text('Hapus Foto'),
               onTap: () async {
@@ -145,6 +153,45 @@ class GaleriScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _tampilkanDialogUbahJudul(
+    BuildContext context,
+    DokumentasiProvider provider,
+    FotoDokumentasi foto,
+  ) async {
+    final controller = TextEditingController(text: foto.judul);
+    final judulBaru = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ubah Judul Foto'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Judul foto',
+            hintText: 'Masukkan judul baru',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () {
+              final nilai = controller.text.trim();
+              if (nilai.isEmpty) return; // validasi: judul tidak boleh kosong
+              Navigator.of(dialogContext).pop(nilai);
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    if (judulBaru == null || judulBaru == foto.judul) return;
+    if (!context.mounted) return;
+    context.read<DokumentasiProvider>().ubahJudul(foto.id, judulBaru);
   }
 
   void _tampilkanPilihanSumber(BuildContext context) {
